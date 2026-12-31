@@ -1,22 +1,24 @@
 package dz.batna.alzheimerreminder.ui
 
-import android.Manifest
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
-import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.Ringtone
+import android.media.RingtoneManager
+import android.media.ToneGenerator
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.speech.tts.TextToSpeech
-import android.telephony.SmsManager
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import dz.batna.alzheimerreminder.R
 import dz.batna.alzheimerreminder.alarm.AlarmScheduler
 import dz.batna.alzheimerreminder.data.ActivityItem
@@ -24,10 +26,10 @@ import dz.batna.alzheimerreminder.data.AppPrefs
 import dz.batna.alzheimerreminder.data.DatabaseHelper
 import dz.batna.alzheimerreminder.data.LogItem
 import dz.batna.alzheimerreminder.databinding.ActivityReminderBinding
+import dz.batna.alzheimerreminder.util.AlertHelper
 import java.io.File
-import java.util.Locale
 
-class ReminderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
+class ReminderActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityReminderBinding
     private lateinit var db: DatabaseHelper
@@ -35,12 +37,24 @@ class ReminderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var item: ActivityItem? = null
     private var attempt = 1
     private var mediaPlayer: MediaPlayer? = null
-    private var tts: TextToSpeech? = null
-    private val autoTimeoutHandler = Handler(Looper.getMainLooper())
+    private var ringtone: Ringtone? = null
+    private var toneGenerator: ToneGenerator? = null
+    private var vibrator: Vibrator? = null
+    private val handler = Handler(Looper.getMainLooper())
     private var userResponded = false
     private val shownAt = System.currentTimeMillis()
 
-    // If no tap within 60 seconds, schedule next retry or mark MISSED (F3)
+    private val beepRunnable = object : Runnable {
+        override fun run() {
+            if (!userResponded) {
+                try {
+                    toneGenerator?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 600)
+                } catch (_: Exception) { }
+                handler.postDelayed(this, 1000L)
+            }
+        }
+    }
+
     private val noResponseRunnable = Runnable {
         if (!userResponded) handleNoResponse()
     }
@@ -69,14 +83,41 @@ class ReminderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (!current.photoPath.isNullOrEmpty() && File(current.photoPath).exists()) {
             binding.ivReminderPhoto.setImageBitmap(BitmapFactory.decodeFile(current.photoPath))
         } else {
-            binding.ivReminderPhoto.setImageResource(android.R.drawable.ic_menu_gallery)
+            binding.ivReminderPhoto.setImageResource(R.drawable.ic_launcher_foreground)
         }
 
         binding.btnDone.setOnClickListener { onDoneClicked() }
         binding.btnLater.setOnClickListener { onLaterClicked() }
 
-        playAudioOrTts(current)
-        autoTimeoutHandler.postDelayed(noResponseRunnable, 60_000L)
+        ensureAlarmVolumeAudible()
+        startVibration()
+        playVoiceOrAlarmRing(current)
+        handler.postDelayed(noResponseRunnable, 60_000L)
+    }
+
+    private fun ensureAlarmVolumeAudible() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val currentVol = am.getStreamVolume(AudioManager.STREAM_ALARM)
+            val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            if (currentVol == 0 && maxVol > 0) {
+                am.setStreamVolume(AudioManager.STREAM_ALARM, (maxVol * 0.7).toInt().coerceAtLeast(1), 0)
+            }
+        } catch (_: Exception) { }
+    }
+
+    private fun startVibration() {
+        try {
+            @Suppress("DEPRECATION")
+            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            val pattern = longArrayOf(0, 600, 400)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(pattern, 0)
+            }
+        } catch (_: Exception) { }
     }
 
     private fun wakeAndUnlockScreen() {
@@ -96,7 +137,13 @@ class ReminderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
-    private fun playAudioOrTts(current: ActivityItem) {
+    private fun playVoiceOrAlarmRing(current: ActivityItem) {
+        val alarmAttrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+
+        // Layer 1: Custom recorded voice clip
         if (!current.audioPath.isNullOrEmpty() && File(current.audioPath).exists()) {
             try {
                 mediaPlayer = MediaPlayer().apply {
@@ -114,21 +161,34 @@ class ReminderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 return
             } catch (_: Exception) { }
         }
-        tts = TextToSpeech(this, this)
-    }
 
-    override fun onInit(status: Int) {
-        if (status == TextToSpeech.SUCCESS) {
-            val current = item ?: return
-            tts?.language = Locale.getDefault()
-            tts?.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            )
-            tts?.speak(current.title, TextToSpeech.QUEUE_FLUSH, null, "reminder_tts")
+        // Layer 2: Phone's default Alarm / Ringtone via RingtoneManager
+        val ringUri: Uri? = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+
+        if (ringUri != null) {
+            try {
+                val r = RingtoneManager.getRingtone(applicationContext, ringUri)
+                if (r != null) {
+                    r.audioAttributes = alarmAttrs
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        r.isLooping = true
+                    }
+                    r.play()
+                    if (r.isPlaying) {
+                        ringtone = r
+                        return
+                    }
+                }
+            } catch (_: Exception) { }
         }
+
+        // Layer 3 (guaranteed failsafe): Loud alarm beep loop via ToneGenerator
+        try {
+            toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 100)
+            handler.post(beepRunnable)
+        } catch (_: Exception) { }
     }
 
     private fun onDoneClicked() {
@@ -184,21 +244,18 @@ class ReminderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     attempt = attempt
                 )
             )
-            sendMissedSmsIfEnabled(current)
+            sendMissedSmsWithGps(current)
         }
         clearAndClose(current.id)
     }
 
-    private fun sendMissedSmsIfEnabled(current: ActivityItem) {
-        if (!prefs.smsAlertsEnabled || prefs.caregiverPhone.isBlank()) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS)
-            != PackageManager.PERMISSION_GRANTED
-        ) return
+    private fun sendMissedSmsWithGps(current: ActivityItem) {
+        val phone = prefs.caregiverPhone.trim()
+        if (!prefs.smsAlertsEnabled || phone.isEmpty()) return
         val timeText = String.format("%02d:%02d", current.hour, current.minute)
-        val msg = "${getString(R.string.sms_missed_prefix)} ${current.title} ${getString(R.string.sms_at_time)} $timeText"
-        try {
-            SmsManager.getDefault().sendTextMessage(prefs.caregiverPhone, null, msg, null, null)
-        } catch (_: Exception) { }
+        val gpsLink = AlertHelper.getMapsLocationSuffix(this)
+        val msg = "${getString(R.string.sms_missed_prefix)} ${current.title} ${getString(R.string.sms_at_time)} $timeText$gpsLink"
+        AlertHelper.sendSms(this, phone, msg)
     }
 
     private fun clearAndClose(activityId: Long) {
@@ -209,13 +266,17 @@ class ReminderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun stopAudio() {
-        autoTimeoutHandler.removeCallbacks(noResponseRunnable)
-        mediaPlayer?.stop()
+        handler.removeCallbacks(noResponseRunnable)
+        handler.removeCallbacks(beepRunnable)
+        try { mediaPlayer?.stop() } catch (_: Exception) { }
         mediaPlayer?.release()
         mediaPlayer = null
-        tts?.stop()
-        tts?.shutdown()
-        tts = null
+        try { ringtone?.stop() } catch (_: Exception) { }
+        ringtone = null
+        try { toneGenerator?.release() } catch (_: Exception) { }
+        toneGenerator = null
+        try { vibrator?.cancel() } catch (_: Exception) { }
+        vibrator = null
     }
 
     override fun onDestroy() {
