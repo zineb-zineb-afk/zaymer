@@ -5,15 +5,18 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
-import android.location.LocationManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.telephony.SmsManager
+import android.os.PowerManager
+import android.provider.Settings
 import android.text.InputType
+import android.view.View
 import android.widget.EditText
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import dz.batna.alzheimerreminder.R
@@ -21,6 +24,7 @@ import dz.batna.alzheimerreminder.data.ActivityItem
 import dz.batna.alzheimerreminder.data.AppPrefs
 import dz.batna.alzheimerreminder.data.DatabaseHelper
 import dz.batna.alzheimerreminder.databinding.ActivityMainBinding
+import dz.batna.alzheimerreminder.util.AlertHelper
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -32,6 +36,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var db: DatabaseHelper
     private lateinit var prefs: AppPrefs
     private val handler = Handler(Looper.getMainLooper())
+    private var askedThisSession = false
+
+    private val permLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        askBatteryExemptionIfNeeded()
+    }
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -56,11 +67,51 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         refreshHeaderAndNext()
         handler.post(ticker)
+
+        if (!askedThisSession) {
+            askedThisSession = true
+            requestMissingPermissionsNow()
+        }
     }
 
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(ticker)
+    }
+
+    private fun requestMissingPermissionsNow() {
+        val perms = mutableListOf(
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.SEND_SMS,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.CALL_PHONE
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val missing = perms.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            permLauncher.launch(missing.toTypedArray())
+        } else {
+            askBatteryExemptionIfNeeded()
+        }
+    }
+
+    private fun askBatteryExemptionIfNeeded() {
+        try {
+            val pm = getSystemService(POWER_SERVICE) as PowerManager
+            if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+            }
+        } catch (_: Exception) { }
     }
 
     private fun refreshHeaderAndNext() {
@@ -78,24 +129,27 @@ class MainActivity : AppCompatActivity() {
             else -> getString(R.string.period_night)
         }
 
+        // Only show upcoming tasks remaining TODAY
         val nowMin = hour * 60 + now.get(Calendar.MINUTE)
         val enabled = db.getAllActivities().filter { it.enabled }
         val next: ActivityItem? = enabled
-            .firstOrNull { (it.hour * 60 + it.minute) >= nowMin }
-            ?: enabled.firstOrNull()
+            .filter { (it.hour * 60 + it.minute) >= nowMin }
+            .minByOrNull { it.hour * 60 + it.minute }
 
         if (next != null) {
+            binding.ivNextPhoto.visibility = View.VISIBLE
+            binding.tvNextTime.visibility = View.VISIBLE
             binding.tvNextTime.text = String.format("%02d:%02d", next.hour, next.minute)
             binding.tvNextTitle.text = next.title
             if (!next.photoPath.isNullOrEmpty() && File(next.photoPath).exists()) {
                 binding.ivNextPhoto.setImageBitmap(BitmapFactory.decodeFile(next.photoPath))
             } else {
-                binding.ivNextPhoto.setImageResource(android.R.drawable.ic_menu_gallery)
+                binding.ivNextPhoto.setImageResource(R.drawable.ic_launcher_foreground)
             }
         } else {
-            binding.tvNextTime.text = "--:--"
+            binding.ivNextPhoto.visibility = View.GONE
+            binding.tvNextTime.visibility = View.GONE
             binding.tvNextTitle.text = getString(R.string.no_next_activity)
-            binding.ivNextPhoto.setImageResource(android.R.drawable.ic_menu_gallery)
         }
     }
 
@@ -122,25 +176,8 @@ class MainActivity : AppCompatActivity() {
         val phone = prefs.caregiverPhone.trim()
         if (phone.isEmpty()) return
 
-        var gpsLink = ""
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-            == PackageManager.PERMISSION_GRANTED
-        ) {
-            val lm = getSystemService(LOCATION_SERVICE) as LocationManager
-            val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-                ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-            if (loc != null) {
-                gpsLink = " https://maps.google.com/?q=${loc.latitude},${loc.longitude}"
-            }
-        }
-
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS)
-            == PackageManager.PERMISSION_GRANTED
-        ) {
-            val sms = getString(R.string.sos_message) + gpsLink
-            SmsManager.getDefault().sendTextMessage(phone, null, sms, null, null)
-        }
-
+        val gpsLink = AlertHelper.getMapsLocationSuffix(this)
+        AlertHelper.sendSms(this, phone, getString(R.string.sos_message) + gpsLink)
         Toast.makeText(this, R.string.help_sent, Toast.LENGTH_LONG).show()
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE)
