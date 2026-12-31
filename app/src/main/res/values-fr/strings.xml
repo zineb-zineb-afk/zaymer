@@ -8,14 +8,14 @@
     <string name="period_night">Nuit</string>
     <string name="next_activity">Prochaine activité</string>
     <string name="no_next_activity">Aucune activité prévue</string>
-    <string name="btn_help">J'ai besoin d'aide</string>
+    <string name="btn_help">J\'ai besoin d\'aide</string>
     <string name="btn_done">Fait</string>
     <string name="btn_later">Plus tard</string>
     <string name="caregiver_mode">Mode Aidant</string>
     <string name="enter_pin">Entrez le code PIN (4 chiffres)</string>
     <string name="wrong_pin">Code PIN incorrect</string>
     <string name="add_activity">+ Ajouter une activité</string>
-    <string name="edit_activity">Modifier l'activité</string>
+    <string name="edit_activity">Modifier l\'activité</string>
     <string name="journal">Journal des rappels</string>
     <string name="export_csv">Exporter CSV</string>
     <string name="save">Enregistrer</string>
@@ -30,7 +30,7 @@
     <string name="caregiver_phone_hint">Téléphone aidant (SMS / SOS)</string>
     <string name="sms_missed_prefix">Non confirmé :</string>
     <string name="sms_at_time">à</string>
-    <string name="sos_message">J'ai besoin d'aide maintenant !</string>
+    <string name="sos_message">J\'ai besoin d\'aide maintenant !</string>
     <string name="kiosk_on">Activer mode verrouillage</string>
     <string name="kiosk_off">Désactiver verrouillage</string>
     <string name="settings_saved">Paramètres enregistrés</string>
@@ -48,5 +48,5 @@
     <string name="cat_rest">Repos</string>
     <string name="cat_other">Autre</string>
     <string name="no_activities">Aucune activité. Appuyez sur « + Ajouter ».</string>
-    <string name="help_sent">Demande d'aide envoyée</string>
+    <string name="help_sent">Demande d\'aide envoyée</string>
 </resources>
