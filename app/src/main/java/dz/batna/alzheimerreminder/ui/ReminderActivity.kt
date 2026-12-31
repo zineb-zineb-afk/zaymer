@@ -83,7 +83,7 @@ class ReminderActivity : AppCompatActivity() {
         if (!current.photoPath.isNullOrEmpty() && File(current.photoPath).exists()) {
             binding.ivReminderPhoto.setImageBitmap(BitmapFactory.decodeFile(current.photoPath))
         } else {
-            binding.ivReminderPhoto.setImageResource(R.drawable.ic_launcher_foreground)
+            binding.ivReminderPhoto.setImageResource(R.drawable.ic_app_logo)
         }
 
         binding.btnDone.setOnClickListener { onDoneClicked() }
@@ -220,17 +220,19 @@ class ReminderActivity : AppCompatActivity() {
                 attempt = attempt
             )
         )
-        AlarmScheduler.scheduleFollowUp(this, current.id, current.snoozeMin, attempt = 1)
+        // Uses caregiver-configured snooze minutes!
+        AlarmScheduler.scheduleFollowUp(this, current.id, prefs.snoozeMin, attempt = 1)
         clearAndClose(current.id)
     }
 
     private fun handleNoResponse() {
         val current = item ?: return
-        if (attempt < current.maxRepeats) {
+        // Uses caregiver-configured repeat interval & retry count!
+        if (attempt < prefs.maxRepeats) {
             AlarmScheduler.scheduleFollowUp(
                 this,
                 current.id,
-                current.repeatIntervalMin,
+                prefs.repeatIntervalMin,
                 attempt + 1
             )
         } else {

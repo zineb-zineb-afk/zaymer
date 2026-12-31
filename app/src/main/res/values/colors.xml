@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#0F5C5C</color>
-    <color name="primary_dark">#0A4141</color>
-    <color name="bg_light">#F8FAFC</color>
+    <color name="primary">#0D5C63</color>
+    <color name="primary_dark">#083E42</color>
+    <color name="accent_amber">#F59E0B</color>
+    <color name="bg_light">#F1F5F9</color>
     <color name="surface_white">#FFFFFF</color>
     <color name="text_primary">#0F172A</color>
     <color name="text_secondary">#475569</color>
-    <color name="btn_done">#16A34A</color>
+    <color name="btn_done">#15803D</color>
     <color name="btn_later">#EA580C</color>
     <color name="btn_help">#DC2626</color>
-    <color name="cat_med">#DC2626</color>
-    <color name="cat_meal">#D97706</color>
-    <color name="cat_water">#0284C7</color>
-    <color name="cat_hygiene">#0891B2</color>
-    <color name="cat_outing">#16A34A</color>
-    <color name="cat_rest">#7C3AED</color>
-    <color name="cat_other">#64748B</color>
-    <color name="period_bg">#FEF3C7</color>
+    <color name="period_text">#92400E</color>
 </resources>

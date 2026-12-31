@@ -129,7 +129,6 @@ class MainActivity : AppCompatActivity() {
             else -> getString(R.string.period_night)
         }
 
-        // Only show upcoming tasks remaining TODAY
         val nowMin = hour * 60 + now.get(Calendar.MINUTE)
         val enabled = db.getAllActivities().filter { it.enabled }
         val next: ActivityItem? = enabled
@@ -144,7 +143,7 @@ class MainActivity : AppCompatActivity() {
             if (!next.photoPath.isNullOrEmpty() && File(next.photoPath).exists()) {
                 binding.ivNextPhoto.setImageBitmap(BitmapFactory.decodeFile(next.photoPath))
             } else {
-                binding.ivNextPhoto.setImageResource(R.drawable.ic_launcher_foreground)
+                binding.ivNextPhoto.setImageResource(R.drawable.ic_app_logo)
             }
         } else {
             binding.ivNextPhoto.visibility = View.GONE

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Exact alarm & lockscreen wake -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
@@ -11,10 +10,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- Voice recording (F5) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Caregiver SMS & SOS (F7, F8) -->
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -25,11 +22,12 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.AlzheimerReminder">
 
-        <!-- Patient Temporal Orientation Home Screen (F4) -->
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
@@ -40,7 +38,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Full-Screen Lockscreen Reminder Activity (F1, F2, F3) -->
         <activity
             android:name=".ui.ReminderActivity"
             android:exported="false"
@@ -50,9 +47,14 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true" />
 
-        <!-- Caregiver Mode (F5, F6, F9, F10) -->
         <activity
             android:name=".ui.CaregiverActivity"
+            android:exported="false"
+            android:noHistory="true"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.SettingsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
 
@@ -66,7 +68,6 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
-        <!-- Receivers -->
         <receiver
             android:name=".alarm.AlarmReceiver"
             android:exported="false" />

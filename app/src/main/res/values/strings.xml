@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">تذكير يومي</string>
+    <string name="app_name">رفيق الذاكرة</string>
     <string name="period_morning">الصباح</string>
     <string name="period_noon">الظهر</string>
     <string name="period_afternoon">بعد الظهر</string>
     <string name="period_evening">المساء</string>
     <string name="period_night">الليل</string>
-    <string name="next_activity">النشاط القادم</string>
-    <string name="no_next_activity">لا يوجد نشاط قادم الآن</string>
+    <string name="next_activity">النشاط القادم اليوم</string>
+    <string name="no_next_activity">لا يوجد نشاط متبقٍ اليوم</string>
     <string name="btn_help">أحتاج مساعدة</string>
     <string name="btn_done">تم</string>
     <string name="btn_later">لاحقًا</string>
@@ -22,20 +22,25 @@
     <string name="delete">حذف</string>
     <string name="cancel">إلغاء</string>
     <string name="ok">موافق</string>
-    <string name="pick_photo">اختيار صورة</string>
+    <string name="pick_photo">اختيار صورة حقيقية</string>
     <string name="record_audio">تسجيل صوت (5-10 ث)</string>
     <string name="stop_recording">إيقاف التسجيل</string>
     <string name="audio_saved">تم حفظ التسجيل الصوتي</string>
+    <string name="no_audio_alarm">بدون صوت مسجل: سيعمل رنين المنبه</string>
     <string name="title_hint">العنوان القصير (4 كلمات كحد أقصى)</string>
     <string name="caregiver_phone_hint">رقم المرافق (SMS / SOS)</string>
     <string name="sms_missed_prefix">لم يتم تأكيد</string>
     <string name="sms_at_time">الساعة</string>
     <string name="sos_message">أحتاج مساعدة الآن!</string>
-    <string name="kiosk_on">تفعيل وضع القفل (Kiosk)</string>
-    <string name="kiosk_off">إيقاف وضع القفل</string>
+    <string name="kiosk_on">وضع القفل</string>
+    <string name="kiosk_off">إيقاف القفل</string>
     <string name="settings_saved">تم حفظ الإعدادات</string>
-    <string name="sms_alerts_label">تنبيه SMS عند فوات التذكير</string>
-    <string name="new_pin_hint">تغيير الرمز السري (اختياري)</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="sms_alerts_label">إرسال SMS + الموقع عند فوات التذكيرات</string>
+    <string name="new_pin_hint">تغيير الرمز السري (4 أرقام - اختياري)</string>
+    <string name="repeat_interval_label">الوقت بين كل تذكير وتكرار (دقائق)</string>
+    <string name="max_retries_label">عدد المحاولات قبل إرسال SMS</string>
+    <string name="snooze_label">مدة زر «لاحقًا» (دقائق)</string>
     <string name="permissions_btn">فحص الصلاحيات والبطارية</string>
     <string name="outcome_done">تم</string>
     <string name="outcome_later">لاحقًا</string>

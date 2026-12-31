@@ -1,26 +1,19 @@
 package dz.batna.alzheimerreminder.ui
 
-import android.Manifest
 import android.content.Intent
 import android.graphics.Color
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Switch
 import android.widget.TextView
-import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import dz.batna.alzheimerreminder.R
 import dz.batna.alzheimerreminder.alarm.AlarmScheduler
 import dz.batna.alzheimerreminder.data.ActivityItem
-import dz.batna.alzheimerreminder.data.AppPrefs
 import dz.batna.alzheimerreminder.data.DatabaseHelper
 import dz.batna.alzheimerreminder.databinding.ActivityCaregiverBinding
 
@@ -28,14 +21,7 @@ class CaregiverActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityCaregiverBinding
     private lateinit var db: DatabaseHelper
-    private lateinit var prefs: AppPrefs
     private var kioskActive = false
-
-    private val permLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,11 +29,7 @@ class CaregiverActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         db = DatabaseHelper(this)
-        prefs = AppPrefs(this)
-
         binding.rvActivities.layoutManager = LinearLayoutManager(this)
-        binding.etCaregiverPhone.setText(prefs.caregiverPhone)
-        binding.cbSmsAlerts.isChecked = prefs.smsAlertsEnabled
 
         binding.btnAddActivity.setOnClickListener {
             startActivity(Intent(this, ActivityEditActivity::class.java))
@@ -55,8 +37,9 @@ class CaregiverActivity : AppCompatActivity() {
         binding.btnJournal.setOnClickListener {
             startActivity(Intent(this, JournalActivity::class.java))
         }
-        binding.btnPermissions.setOnClickListener { requestAllPermissions() }
-        binding.btnSaveSettings.setOnClickListener { saveSettings() }
+        binding.btnOpenSettings.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
         binding.btnKiosk.setOnClickListener { toggleKiosk() }
     }
 
@@ -81,40 +64,6 @@ class CaregiverActivity : AppCompatActivity() {
                 AlarmScheduler.scheduleNext(this, updated)
             }
         )
-    }
-
-    private fun saveSettings() {
-        prefs.caregiverPhone = binding.etCaregiverPhone.text.toString().trim()
-        prefs.smsAlertsEnabled = binding.cbSmsAlerts.isChecked
-        val newPin = binding.etNewPin.text.toString().trim()
-        if (newPin.length == 4) {
-            prefs.setPin(newPin)
-            binding.etNewPin.setText("")
-        }
-        Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
-    }
-
-    private fun requestAllPermissions() {
-        val perms = mutableListOf(
-            Manifest.permission.RECORD_AUDIO,
-            Manifest.permission.SEND_SMS,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.CALL_PHONE
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            perms.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        permLauncher.launch(perms.toTypedArray())
-
-        // Open battery optimization settings so OEM killers don't block alarms
-        try {
-            startActivity(
-                Intent(
-                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    Uri.parse("package:$packageName")
-                )
-            )
-        } catch (_: Exception) { }
     }
 
     private fun toggleKiosk() {

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Rappel Quotidien</string>
+    <string name="app_name">Compagnon Mémoire</string>
     <string name="period_morning">Matin</string>
     <string name="period_noon">Midi</string>
     <string name="period_afternoon">Après-midi</string>
     <string name="period_evening">Soir</string>
     <string name="period_night">Nuit</string>
-    <string name="next_activity">Prochaine activité</string>
-    <string name="no_next_activity">Aucune activité prévue</string>
+    <string name="next_activity">Prochaine activité aujourd\'hui</string>
+    <string name="no_next_activity">Aucune activité restante aujourd\'hui</string>
     <string name="btn_help">J\'ai besoin d\'aide</string>
     <string name="btn_done">Fait</string>
     <string name="btn_later">Plus tard</string>
@@ -22,20 +22,25 @@
     <string name="delete">Supprimer</string>
     <string name="cancel">Annuler</string>
     <string name="ok">OK</string>
-    <string name="pick_photo">Choisir une photo</string>
+    <string name="pick_photo">Choisir une photo réelle</string>
     <string name="record_audio">Enregistrer voix (5-10 s)</string>
     <string name="stop_recording">Arrêter</string>
     <string name="audio_saved">Audio enregistré</string>
+    <string name="no_audio_alarm">Sans voix : sonnerie d\'alarme par défaut</string>
     <string name="title_hint">Titre court (max 4 mots)</string>
     <string name="caregiver_phone_hint">Téléphone aidant (SMS / SOS)</string>
     <string name="sms_missed_prefix">Non confirmé :</string>
     <string name="sms_at_time">à</string>
     <string name="sos_message">J\'ai besoin d\'aide maintenant !</string>
-    <string name="kiosk_on">Activer mode verrouillage</string>
-    <string name="kiosk_off">Désactiver verrouillage</string>
+    <string name="kiosk_on">Verrouillage</string>
+    <string name="kiosk_off">Déverrouiller</string>
     <string name="settings_saved">Paramètres enregistrés</string>
-    <string name="sms_alerts_label">Alerte SMS si manqué</string>
-    <string name="new_pin_hint">Nouveau code PIN (optionnel)</string>
+    <string name="settings_title">Paramètres</string>
+    <string name="sms_alerts_label">SMS + GPS après rappels manqués</string>
+    <string name="new_pin_hint">Nouveau code PIN (4 chiffres - optionnel)</string>
+    <string name="repeat_interval_label">Délai entre répétitions (minutes)</string>
+    <string name="max_retries_label">Nombre de tentatives avant SMS</string>
+    <string name="snooze_label">Durée « Plus tard » (minutes)</string>
     <string name="permissions_btn">Vérifier permissions &amp; batterie</string>
     <string name="outcome_done">Fait</string>
     <string name="outcome_later">Plus tard</string>

@@ -24,7 +24,6 @@ class AlarmReceiver : BroadcastReceiver() {
         val item = db.getActivity(activityId) ?: return
         if (!item.enabled) return
 
-        // Schedule next day's regular occurrence right away
         if (!isOneShot) {
             AlarmScheduler.scheduleNext(context, item)
         }
@@ -50,14 +49,14 @@ class AlarmReceiver : BroadcastReceiver() {
                 context.getString(R.string.app_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                setSound(null, null) // Audio is played on USAGE_ALARM inside ReminderActivity
+                setSound(null, null)
                 enableVibration(true)
             }
             nm.createNotificationChannel(ch)
         }
 
         val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(item.title)
             .setContentText(String.format("%02d:%02d", item.hour, item.minute))
             .setPriority(NotificationCompat.PRIORITY_MAX)

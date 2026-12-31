@@ -21,8 +21,21 @@ class AppPrefs(context: Context) {
         set(value) = prefs.edit().putString("caregiver_phone", value).apply()
 
     var smsAlertsEnabled: Boolean
-        get() = prefs.getBoolean("sms_alerts", false)
+        get() = prefs.getBoolean("sms_alerts", true)
         set(value) = prefs.edit().putBoolean("sms_alerts", value).apply()
+
+    // Configurable timing from SettingsActivity!
+    var repeatIntervalMin: Int
+        get() = prefs.getInt("repeat_interval_min", 5).coerceAtLeast(1)
+        set(value) = prefs.edit().putInt("repeat_interval_min", value.coerceAtLeast(1)).apply()
+
+    var maxRepeats: Int
+        get() = prefs.getInt("max_repeats", 3).coerceAtLeast(1)
+        set(value) = prefs.edit().putInt("max_repeats", value.coerceAtLeast(1)).apply()
+
+    var snoozeMin: Int
+        get() = prefs.getInt("snooze_min", 10).coerceAtLeast(1)
+        set(value) = prefs.edit().putInt("snooze_min", value.coerceAtLeast(1)).apply()
 
     companion object {
         fun sha256(text: String): String {
